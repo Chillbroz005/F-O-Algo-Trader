@@ -2,6 +2,18 @@
 
 Native Android trading application built with Kotlin, Jetpack Compose, Room, and Angel One SmartAPI.
 
+## Trading workflow
+
+1. Connect Angel One in **Settings**. API keys, PIN, and TOTP are masked; stored credentials use encrypted preferences.
+2. In **Setup**, choose the market and enter the exact broker trading symbol, including expiry, plus its broker lot size. Verify the symbol and quote. The app does not invent a derivative token from an index token or a sample strike.
+3. Select a risk preset with enough allowed exposure for at least one whole lot. For example, the default starter preset may intentionally block an expensive contract. A blocked lot is not forced through.
+4. In **Criteria**, select strategies and inspect each BUY/SELL requirement alongside its actual value and MATCH/WAIT status. Optional RSI thresholds are applied only when the RSI filter is enabled; otherwise RSI is informational. Criteria use completed broker candles and real EMA/RSI calculations, with no chart or generated sample signals.
+5. The app is **Live-only**. There is no Paper/Live switch or simulated entry path. Arm broker orders inside **Criteria**, then enable automatic entry or use the manual BUY/SELL buttons in Setup. BUY/SELL applies to the exact selected contract; it does not choose a CE/PE or expiry for you. Disarming blocks new broker entries.
+
+The active app checks conditions every 30 seconds while in the foreground. Only Live records count toward the daily entry limit; legacy simulated records are retained in storage and excluded from the current workflow. Entries wait for fresh data, a verified contract, a matching strategy, whole-lot sizing, and applicable funds checks. Duplicate automatic entries for a strategy and candle are suppressed, including previously recorded entries after restart. Every accepted entry uses the broker order API.
+
+Stop-loss and target fields are journal values, not broker stop orders. Manage Live exits in the broker application. Broker order acceptance is not proof of a fill; check execution in the broker application. Real orders are not placed as part of build or regression tests.
+
 ## Build
 
 Install JDK 17 and Android SDK 36. Set your SDK path in the untracked `local.properties`, then run:

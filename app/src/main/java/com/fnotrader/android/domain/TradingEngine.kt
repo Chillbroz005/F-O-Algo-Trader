@@ -4,7 +4,7 @@ import com.fnotrader.android.data.local.RiskPresetEntity
 import kotlin.math.floor
 import kotlin.math.min
 
-enum class TradeMode { PAPER, LIVE }
+enum class TradeMode { LIVE }
 enum class MarketType { NIFTY, SENSEX, MCX }
 
 data class ContractQuote(
@@ -55,13 +55,16 @@ object TradingEngine {
         ltp: Double,
         lotSize: Int
     ): SizingResult {
-        if (ltp <= 0.0 || lotSize <= 0) {
+        if (!ltp.isFinite() || ltp <= 0.0 || lotSize <= 0) {
             return SizingResult(0, 0, 0.0, 0.0, "Invalid LTP or lot size")
+        }
+        if (!preset.capital.isFinite() || preset.capital <= 0 || !preset.maxExposurePercent.isFinite() || preset.maxExposurePercent !in 0.0..100.0 || preset.maxLots <= 0) {
+            return SizingResult(0, 0, 0.0, 0.0, "Invalid capital, exposure limit, or lot limit")
         }
         val costPerLot = ltp * lotSize
         val maxExposure = preset.capital * (preset.maxExposurePercent / 100.0)
         val affordableLots = floor(maxExposure / costPerLot).toInt()
-        val finalLots = min(affordableLots, preset.maxLots).coerceAtLeast(0)
+        val finalLots = min(min(affordableLots, preset.maxLots), Int.MAX_VALUE / lotSize).coerceAtLeast(0)
         val qty = finalLots * lotSize
         val reqCap = finalLots * costPerLot
 

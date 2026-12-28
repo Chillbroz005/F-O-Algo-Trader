@@ -13,8 +13,8 @@ android {
         applicationId = "com.fnotrader.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = providers.gradleProperty("versionCode").orElse("2").get().toInt()
-        versionName = providers.gradleProperty("versionName").orElse("1.0.1").get()
+        versionCode = providers.gradleProperty("versionCode").orElse("3").get().toInt()
+        versionName = providers.gradleProperty("versionName").orElse("1.0.2").get()
         buildConfigField("String", "UPDATE_REPOSITORY", "\"Chillbroz005/F-O-Algo-Trader\"")
 
         // Credentials are entered on-device, never bundled in published APKs.
@@ -89,4 +89,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

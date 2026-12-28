@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TradeDao {
-    @Query("SELECT * FROM trades WHERE status = 'OPEN' ORDER BY entryTime DESC")
+    @Query("SELECT * FROM trades WHERE status = 'OPEN' AND mode = 'LIVE' ORDER BY entryTime DESC")
     fun observeOpenTrades(): Flow<List<TradeEntity>>
 
-    @Query("SELECT * FROM trades WHERE status != 'OPEN' ORDER BY exitTime DESC, entryTime DESC")
+    @Query("SELECT * FROM trades WHERE status != 'OPEN' AND mode = 'LIVE' ORDER BY exitTime DESC, entryTime DESC")
     fun observeClosedTrades(): Flow<List<TradeEntity>>
 
     @Query("SELECT * FROM trades ORDER BY entryTime DESC")
@@ -27,8 +27,11 @@ interface TradeDao {
     @Update
     suspend fun updateTrade(trade: TradeEntity)
 
-    @Query("SELECT COUNT(*) FROM trades WHERE entryTime >= :startOfDayMillis")
-    suspend fun countTodayTrades(startOfDayMillis: Long): Int
+    @Query("SELECT COUNT(*) FROM trades WHERE entryTime >= :startOfDayMillis AND mode = :mode")
+    suspend fun countTodayTrades(startOfDayMillis: Long, mode: String): Int
+
+    @Query("SELECT EXISTS(SELECT 1 FROM trades WHERE instr(notes, :entryKey) > 0)")
+    suspend fun hasAutomaticEntry(entryKey: String): Boolean
 }
 
 @Dao

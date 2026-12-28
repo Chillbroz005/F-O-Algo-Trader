@@ -75,6 +75,9 @@ data class HistoricalCandleResponse(
     val data: List<List<Any>>? = null
 )
 
+data class BrokerInstrument(val exchange: String = "", val tradingsymbol: String = "", val symboltoken: String = "")
+data class InstrumentSearchResponse(val status: Boolean = false, val message: String = "", val data: List<BrokerInstrument>? = null)
+
 class SmartApiClient(private val sessionManager: SessionManager) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -83,6 +86,25 @@ class SmartApiClient(private val sessionManager: SessionManager) {
 
     private val gson = Gson()
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
+
+    suspend fun resolveContract(exchange: String, symbol: String): Result<BrokerInstrument> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(sessionManager.getJwtToken().isNotBlank()) { "Connect your broker session first." }
+            val request = Request.Builder()
+                .url("$BASE_URL/rest/secure/angelbroking/order/v1/searchScrip")
+                .headers(commonHeaders(sessionManager.getApiKey(), sessionManager.getJwtToken()))
+                .post(gson.toJson(mapOf("exchange" to exchange, "searchscrip" to symbol)).toRequestBody(jsonMedia))
+                .build()
+            client.newCall(request).execute().use { response ->
+                val parsed = gson.fromJson(response.body?.string(), InstrumentSearchResponse::class.java)
+                check(response.isSuccessful && parsed?.status == true) { parsed?.message ?: "Broker symbol search failed (${response.code})." }
+                parsed.data.orEmpty().singleOrNull {
+                    it.exchange.equals(exchange, true) && it.tradingsymbol.equals(symbol, true) &&
+                        it.symboltoken.isNotBlank() && it.symboltoken !in setOf("99926000", "99919000", "99926009")
+                } ?: error("Enter the complete broker trading symbol, including expiry and strike. No exact tradable contract matched.")
+            }
+        }
+    }
 
     suspend fun login(
         apiKey: String,
@@ -216,7 +238,7 @@ class SmartApiClient(private val sessionManager: SessionManager) {
             client.newCall(request).execute().use { resp ->
                 val body = resp.body?.string().orEmpty()
                 val parsed = gson.fromJson(body, RmsResponse::class.java)
-                val raw = parsed?.data?.net ?: parsed?.data?.availablecash
+                val raw = parsed?.data?.availablecash ?: parsed?.data?.net
                 if (parsed?.status == true && raw != null) {
                     raw.toDoubleOrNull() ?: 0.0
                 } else {

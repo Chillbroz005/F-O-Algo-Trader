@@ -8,7 +8,7 @@ import java.time.LocalDate
 
 /**
  * Stores only Angel One API key, client code, and current-day session tokens.
- * Never stores PIN or TOTP.
+ * PIN, when supplied, is saved in encrypted preferences. TOTP is never saved.
  */
 class SessionManager(context: Context) {
     private val prefs: SharedPreferences by lazy {
@@ -87,7 +87,7 @@ class SessionManager(context: Context) {
     fun setConfirmLiveOrderEnabled(enabled: Boolean) = prefs.edit().putBoolean(KEY_CONFIRM_LIVE_ORDER, enabled).apply()
 
     fun hasValidTodaySession(): Boolean {
-        return getJwtToken().isNotBlank()
+        return getJwtToken().isNotBlank() && prefs.getString(KEY_SESSION_DATE, "") == LocalDate.now().toString()
     }
 
     companion object {

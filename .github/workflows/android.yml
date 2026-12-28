@@ -20,3 +20,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and lint
         run: bash gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FO-Algo-Trader-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  preview:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FO-Algo-Trader-debug
+      - name: Publish the initial debug preview once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v1.0.2-debug >/dev/null 2>&1; then exit 0; fi
+          mv app-debug.apk FO-Algo-Trader-1.0.2-debug.apk
+          gh release create v1.0.2-debug FO-Algo-Trader-1.0.2-debug.apk --target "$GITHUB_SHA" --prerelease --title "F&O Algo Trader 1.0.2 (debug preview)" --notes "Live-only preview. Arming orders enables real trading. This build uses a temporary debug signing key. Future production builds require a separate installation."
